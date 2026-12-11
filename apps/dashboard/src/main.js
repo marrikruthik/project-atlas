@@ -8,8 +8,25 @@
 import { SimulationEngine, DEFAULT_BASELINE_SCENARIO } from '../../../packages/simulation-engine/index.js';
 import { createRobotTools } from '../../../packages/robot-tools/index.js';
 import { runMission } from '../../../candidate/controller/missionController.js';
-import * as blackBoxStore from '../../../candidate/black-box/store.js';
 import { AtlasScene3D } from './scene3d.js';
+
+async function requestBlackBox(endpoint) {
+  const response = await fetch(endpoint);
+  const result = await response.json();
+  if (!response.ok || !result.ok) {
+    throw new Error(result.error ?? result.message ?? `Black Box request failed with status ${response.status}.`);
+  }
+  return result;
+}
+
+const blackBoxStore = {
+  listEntries() {
+    return requestBlackBox('/api/black-box/entries');
+  },
+  exportHandover() {
+    return requestBlackBox('/api/black-box/handover');
+  },
+};
 
 const scene3d = new AtlasScene3D(document.getElementById('scene-container'));
 
@@ -391,12 +408,22 @@ elScenario.addEventListener('change', resetScene);
 
 // Level 2 Black Box scaffold hooks
 document.getElementById('btn-bb-load').addEventListener('click', async () => {
-  const res = await blackBoxStore.listEntries();
-  document.getElementById('blackbox-output').textContent = JSON.stringify(res, null, 2);
+  const output = document.getElementById('blackbox-output');
+  try {
+    const res = await blackBoxStore.listEntries();
+    output.textContent = JSON.stringify(res, null, 2);
+  } catch (error) {
+    output.textContent = `Error: ${error.message}`;
+  }
 });
 document.getElementById('btn-bb-export').addEventListener('click', async () => {
-  const res = await blackBoxStore.exportHandover();
-  document.getElementById('blackbox-output').textContent = JSON.stringify(res, null, 2);
+  const output = document.getElementById('blackbox-output');
+  try {
+    const res = await blackBoxStore.exportHandover();
+    output.textContent = JSON.stringify(res, null, 2);
+  } catch (error) {
+    output.textContent = `Error: ${error.message}`;
+  }
 });
 
 loadScenariosAndProgress();

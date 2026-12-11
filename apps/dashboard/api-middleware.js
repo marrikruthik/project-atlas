@@ -16,6 +16,7 @@ import path from 'node:path';
 import { REPO_ROOT, listScenarios } from '../../cli/scenarios.js';
 import { loadCandidateConfig, executeCandidateController } from '../../cli/runner.js';
 import { getProgressState } from '../../assessment/progress.js';
+import { listEntries, exportHandover } from '../../candidate/black-box/store.js';
 
 const BLACK_BOX_DATA = path.join(REPO_ROOT, 'candidate', 'black-box', 'data.json');
 const BASELINE_FILE = path.join(REPO_ROOT, 'candidate', 'experiments', 'baseline_metrics.json');
@@ -109,6 +110,14 @@ export function createAtlasApiMiddleware() {
           }
         });
         return sendJson(res, 200, { ok: true, logs });
+      }
+
+      if (url === '/api/black-box/entries' && req.method === 'GET') {
+        return sendJson(res, 200, await listEntries());
+      }
+
+      if (url === '/api/black-box/handover' && req.method === 'GET') {
+        return sendJson(res, 200, await exportHandover());
       }
 
       if (url === '/api/black-box' && req.method === 'GET') {
