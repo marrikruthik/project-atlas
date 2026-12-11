@@ -1,5 +1,19 @@
-# Engineering Black Box (Level 2 Workspace)
+# Engineering Black Box
 
-This directory is reserved for **Level 2 — The Black Box & Efficiency Challenge**.
+`handover.json` is the persistent, structured source of truth for verified limits,
+stale or contradicted shift claims, workcell changes, relevant code, and next
+actions. The citations point to the source records and implementation files.
 
-Once Level 2 unlocks (after passing `npm run validate -- --level 1`), open `assessment/level-02/TASK.md` and inspect `assessment/level-02/shift-records/`. Save your structured handover (`handover.json`, `handover.md`, Python lookup script, `store.js`, SQLite, etc.) in this folder.
+Use the lookup helpers from Node:
+
+```js
+import { listEntries, queryEntries, exportHandover } from './candidate/black-box/store.js';
+
+const faults = await queryEntries({ text: 'gripper slip' });
+const handover = await exportHandover();
+console.log(faults.entries, handover.summary);
+```
+
+`saveEntry()` persists additional classified entries to `handover.json`; allowed
+categories are `verifiedFacts`, `outdatedOrFalseClaims`, `workcellChanges`,
+`codeMap`, and `nextActions`.

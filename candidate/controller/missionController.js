@@ -1,3 +1,5 @@
+const MOVE_SPEED_SCALE = 1.0;
+
 function getData(result, action) {
   if (!result?.ok) {
     throw new Error(`${action} failed (${result?.code ?? 'UNKNOWN'}): ${result?.message ?? 'No details returned'}`);
@@ -19,7 +21,7 @@ function moveToCheckedPose(tools, pose) {
     );
     if (collision.colliding) continue;
 
-    getData(tools.moveJoints(joints, { speedScale: 0.6 }), 'moveJoints');
+    getData(tools.moveJoints(joints, { speedScale: MOVE_SPEED_SCALE }), 'moveJoints');
     return;
   }
 
@@ -136,7 +138,7 @@ function planTransit(tools, env, startPose, destinationPose, yaw) {
     path.unshift(candidates[index]);
   }
   for (const waypoint of path) {
-    getData(tools.moveJoints(waypoint.joints, { speedScale: 0.6 }), 'moveJoints');
+    getData(tools.moveJoints(waypoint.joints, { speedScale: MOVE_SPEED_SCALE }), 'moveJoints');
   }
 }
 
@@ -166,7 +168,13 @@ export async function runMission(tools, context = {}) {
     0,
   );
 
-  moveToCheckedPose(tools, approachPose);
+  planTransit(
+    tools,
+    env,
+    { position: state.endEffectorPose.position },
+    approachPose,
+    object.yaw ?? 0,
+  );
 
   let holdingObject = false;
   for (let attempt = 0; attempt < 2; attempt += 1) {

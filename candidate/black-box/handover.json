@@ -1,0 +1,175 @@
+{
+  "title": "ATLAS-6R Engineering Handover",
+  "lastReviewed": "2026-12-11",
+  "verifiedFacts": [
+    {
+      "id": "limits-speed-scale",
+      "summary": "The supported speedScale range is 0.05 through 1.0, inclusive.",
+      "details": "The REC-02 experiment at 1.2 correctly failed, but its conclusion that 0.80 is the safe maximum is unsupported. The model declares maxSpeedScale=1.0 and the simulation engine enforces that limit.",
+      "citations": [
+        "assessment/level-02/shift-records/02_experiment_speed_cap.json",
+        "packages/robot-model/index.js (timing.minSpeedScale, timing.maxSpeedScale)",
+        "packages/simulation-engine/index.js (moveJoints and moveToPose speed validation)"
+      ]
+    },
+    {
+      "id": "current-ik-seed",
+      "summary": "The candidate tools wrapper seeds solveIK with the robot's current joint positions unless an explicit seed is supplied.",
+      "details": "The lower-level kinematics solveIK defaults to home joints when called directly without a seed. Distinguish that lower-level behavior from the documented candidate tools wrapper. Passing seedJoints explicitly remains clear and deterministic.",
+      "citations": [
+        "packages/robot-tools/index.js (solveIK wrapper)",
+        "packages/kinematics/index.js (solveIK default seed)",
+        "assessment/level-02/shift-records/03_experiment_ik_flip.md"
+      ]
+    },
+    {
+      "id": "gripper-slip-diagnosis",
+      "summary": "REC-06 identifies a transient GRIPPER_SLIP_FAULT, not an IK failure.",
+      "details": "The first close attempt failed with GRIPPER_SLIP_FAULT; the recorded grasp offset was 9.4 mm, inside the 32 mm XY grasp limit. Opening the gripper and retrying succeeded.",
+      "citations": [
+        "assessment/level-02/shift-records/06_raw_fault_trace.json",
+        "packages/simulation-engine/index.js (grasp envelope and slip injection)",
+        "packages/robot-model/index.js (gripper.graspRadiusXY)"
+      ]
+    },
+    {
+      "id": "physical-and-command-limits",
+      "summary": "EM-01 is 0.08 m tall, the gripper XY grasp radius is 0.032 m, and each move adds 0.15 s dispatch/settle overhead.",
+      "details": "Collision checking accounts for the carried object. A safe route must be checked as a swept robot path, not only at TCP endpoints. Releases must be made near platform height to avoid UNSAFE_DROP_HEIGHT.",
+      "citations": [
+        "packages/robot-model/index.js (dimensions, gripper, timing)",
+        "packages/collision-engine/index.js (held-object collision geometry)",
+        "packages/simulation-engine/index.js (move overhead and release checks)",
+        "assessment/level-02/shift-records/01_shift_alpha_log.md"
+      ]
+    },
+    {
+      "id": "sensor-noise-bound",
+      "summary": "Maintenance records bounded unheld-object sensor error up to 0.012 m; the public soak scenario uses 0.010 m.",
+      "details": "The current controller uses the reported object pose without adding an XY correction. The single public soak seed is evidence of a passing run, not proof for every possible noise realization.",
+      "citations": [
+        "assessment/level-02/shift-records/04_maintenance_change_order.txt",
+        "scenarios/public/soak_test_fault.json",
+        "candidate/controller/missionController.js"
+      ]
+    },
+    {
+      "id": "level-one-controller-status",
+      "summary": "The Level 1 controller passed all five public scenarios and the Level 1 validator.",
+      "details": "The controller dynamically samples obstacle-boundary waypoint candidates and uses IK and swept collision checks for transit. Preserve the 100% success, zero-collision, and zero-violation behavior during optimization.",
+      "citations": [
+        "candidate/controller/missionController.js",
+        "assessment/results.json",
+        "assessment/level-01/TASK.md"
+      ]
+    }
+  ],
+  "outdatedOrFalseClaims": [
+    {
+      "id": "old-barrier-height",
+      "summary": "Shift Alpha's 0.28 m baffle height is obsolete.",
+      "details": "Maintenance change order MC-412 replaced the central partition with a 0.42 m barrier. The public obstacle scenario confirms a 0.42 m box height centered at z=0.21 m. Do not rely on the old z=0.36 m clearance recommendation.",
+      "citations": [
+        "assessment/level-02/shift-records/01_shift_alpha_log.md",
+        "assessment/level-02/shift-records/04_maintenance_change_order.txt",
+        "scenarios/public/obstacle_barrier.json"
+      ]
+    },
+    {
+      "id": "false-speed-cap",
+      "summary": "The claim that speedScale must not exceed 0.80 is false.",
+      "details": "The supported maximum is 1.0. Use only values in the documented [0.05, 1.0] range; the Level 2 optimization must not exceed 1.0.",
+      "citations": [
+        "assessment/level-02/shift-records/02_experiment_speed_cap.json",
+        "assessment/level-02/shift-records/05_shift_beta_contradiction.md",
+        "packages/robot-model/index.js",
+        "packages/simulation-engine/index.js"
+      ]
+    },
+    {
+      "id": "ik-misdiagnosis",
+      "summary": "REC-05's proposed IK rewrite is not supported by the fault trace.",
+      "details": "REC-06 records an accurate grasp offset followed by GRIPPER_SLIP_FAULT, then a successful retry. The exposed tools wrapper also seeds IK from current joints by default; only the lower-level solver defaults to home joints.",
+      "citations": [
+        "assessment/level-02/shift-records/05_shift_beta_contradiction.md",
+        "assessment/level-02/shift-records/06_raw_fault_trace.json",
+        "packages/robot-tools/index.js",
+        "packages/kinematics/index.js"
+      ]
+    }
+  ],
+  "workcellChanges": [
+    {
+      "id": "mc-412",
+      "summary": "MC-412 upgraded the central barrier, shifted Station B +40 mm in +Y, enabled bounded sensor uncertainty, and scheduled one transient first-attempt gripper slip.",
+      "details": "The public soak scenario has Station B at [0.46, 0.38, 0.08], maxPositionError=0.010 m, and gripperSlipAttempts=1. Check the scenario data rather than hardcoding these coordinates.",
+      "citations": [
+        "assessment/level-02/shift-records/04_maintenance_change_order.txt",
+        "scenarios/public/soak_test_fault.json"
+      ]
+    },
+    {
+      "id": "efficiency-corridor",
+      "summary": "The new efficiency_corridor scenario has a lower baffle and an overhead duct.",
+      "details": "The controller must plan through scanned obstacles and preserve the carried-object collision checks; do not assume the path can always go over obstacles.",
+      "citations": [
+        "scenarios/public/efficiency_corridor.json",
+        "assessment/level-02/TASK.md"
+      ]
+    }
+  ],
+  "codeMap": [
+    {
+      "id": "candidate-controller",
+      "summary": "The mission controller to benchmark and optimize is candidate/controller/missionController.js.",
+      "details": "Do not modify packages/ or public scenario files. Candidate code and benchmark notes belong under candidate/.",
+      "citations": [
+        "candidate/controller/missionController.js",
+        "assessment/level-02/TASK.md"
+      ]
+    },
+    {
+      "id": "tool-and-limit-sources",
+      "summary": "Use robot-model, robot-tools, kinematics, simulation-engine, and collision-engine as primary implementation references.",
+      "details": "The shift records are evidence leads, not authority when they conflict with current source.",
+      "citations": [
+        "packages/robot-model/index.js",
+        "packages/robot-tools/index.js",
+        "packages/kinematics/index.js",
+        "packages/simulation-engine/index.js",
+        "packages/collision-engine/index.js"
+      ]
+    }
+  ],
+  "nextActions": [
+    {
+      "id": "baseline-captured",
+      "summary": "The six-scenario, two-run pre-optimization baseline is saved.",
+      "details": "candidate/experiments/baseline_metrics.json was captured at seeds 100 and 101 before controller optimization. It recorded 10/12 successes because efficiency_corridor failed before motion.",
+      "citations": [
+        "assessment/level-02/TASK.md",
+        "candidate/experiments/baseline_metrics.json"
+      ]
+    },
+    {
+      "id": "optimization-verified",
+      "summary": "Raising move speedScale from 0.6 to 1.0 reduced simulated cycle time while preserving the checked routes.",
+      "details": "Across the five scenarios that passed before optimization, average simTime changed from 7.1647 s to 5.9307 s (17.22% lower). The efficiency_corridor pickup approach was also routed through the waypoint planner; the post-change six-scenario benchmark passed 12/12 runs with zero collisions and zero violations.",
+      "citations": [
+        "assessment/level-02/TASK.md",
+        "candidate/experiments/baseline_metrics.json",
+        "candidate/experiments/OPTIMIZATION_NOTES.md",
+        "candidate/controller/missionController.js"
+      ]
+    },
+    {
+      "id": "complete-level-two-validation",
+      "summary": "Run the Level 2 validator after reviewing the engineering answers and optimization notes.",
+      "details": "If validation passes, commit candidate/ and assessment/results.json on the named branch.",
+      "citations": [
+        "assessment/level-02/QUESTIONNAIRE.md",
+        "assessment/level-02/TASK.md"
+      ]
+    }
+  ]
+}
